@@ -25,5 +25,5 @@ pi install git:github.com/cristi-lng/ai-base@vx.x.x
 Pinned external pi packages that install alongside ai-base:
 
 - **[pi-web-access](https://github.com/nicobailon/pi-web-access)** — Web search and URL/PDF/video fetching, plus the `librarian` skill for researching open-source libraries.
-- **[pi-fork](https://github.com/elpapi42/pi-fork)** — Run a task in an isolated child agent (sub-agents).
+- **[@parke.dev/pi-subagent](https://github.com/LukasParke/pi-subagent)** — Runs tasks in isolated child agents. Stops children that hang, retries failed ones, and shows what each child spent.
 - **[pi-mono-sentinel](https://github.com/emanuelcasco/pi-mono-extensions)** — In-process guard against secret leaks and unsafe tool calls.

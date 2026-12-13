@@ -8,7 +8,7 @@
  *   3. ~/cwd (branch)                                   (dim)
  */
 
-import type { AssistantMessage } from '@earendil-works/pi-ai';
+import type { AssistantMessage, Usage } from '@earendil-works/pi-ai';
 import {
   CustomEditor,
   type ExtensionAPI,
@@ -50,23 +50,34 @@ function getSessionStats(ctx: ExtensionContext): {
   output: number;
   cacheRead: number;
   cost: number;
+  subagentCost: number;
 } {
   let input = 0;
   let output = 0;
   let cacheRead = 0;
   let cost = 0;
+  let subagentCost = 0;
   // Sum ALL entries (branch-independent) so totals survive handoffs/resets;
   // getBranch() would drop abandoned branches and reset the odometer.
   for (const e of ctx.sessionManager.getEntries()) {
-    if (e.type === 'message' && e.message.role === 'assistant') {
+    if (e.type !== 'message') continue;
+    if (e.message.role === 'assistant') {
       const m = e.message as AssistantMessage;
       input += m.usage.input;
       output += m.usage.output;
       cacheRead += m.usage.cacheRead ?? 0;
       cost += m.usage.cost.total;
+    } else if (e.message.role === 'toolResult') {
+      // @parke.dev/pi-subagent attaches each delivered run's native usage
+      // to its tool result (pi#6671). Track it so the info-bar can show
+      // how much of the spend came from subagents.
+      const m = e.message as { toolName?: string; usage?: Usage };
+      if (m.toolName === 'subagent' && m.usage) {
+        subagentCost += m.usage.cost?.total ?? 0;
+      }
     }
   }
-  return { input, output, cacheRead, cost };
+  return { input, output, cacheRead, cost, subagentCost };
 }
 
 // ANSI helper for #DDA0DD purple (24-bit color)
@@ -158,9 +169,13 @@ export default function (pi: ExtensionAPI) {
         const thm = ctx.ui.theme;
         const sep = thm.fg('dim' as any, ' · ');
 
-        // Line 1: $cost · ctx %/total · ↑in ↓out ⊕cache (purple)
+        // Line 1: $cost (sub $subagent) · ctx %/total · ↑in ↓out ⊕cache (purple)
         const stats = getSessionStats(ctx);
-        const costStr = purple(`$${stats.cost.toFixed(3)}`);
+        const costStr = purple(
+          stats.subagentCost > 0
+            ? `$${stats.cost.toFixed(3)} (sub $${stats.subagentCost.toFixed(3)})`
+            : `$${stats.cost.toFixed(3)}`,
+        );
         const ctxStr = purple(formatContext(ctx));
         const tokensStr = purple(`↑${fmt(stats.input)} ↓${fmt(stats.output)} ⊕${fmt(stats.cacheRead)}`);
         const line1 = `${costStr}${sep}${ctxStr}${sep}${tokensStr}`;

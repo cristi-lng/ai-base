@@ -1,20 +1,20 @@
 {
   "name": "ai-base",
-  "version": "1.0.6",
+  "version": "1.1.0",
   "description": "Base AI tools for pi",
   "keywords": [
     "pi-package"
   ],
   "dependencies": {
     "pi-web-access": "0.48.0",
-    "pi-fork": "github:elpapi42/pi-fork#bf702b4c760cafa4156082f51893bfb36c0750e5",
+    "@parke.dev/pi-subagent": "0.8.0",
     "pi-mono-sentinel": "1.13.0"
   },
   "pi": {
     "extensions": [
       "extensions",
       "node_modules/pi-web-access/index.ts",
-      "node_modules/pi-fork/src/index.ts",
+      "node_modules/@parke.dev/pi-subagent/extensions/subagent.ts",
       "node_modules/pi-mono-sentinel/index.ts"
     ],
     "skills": [
