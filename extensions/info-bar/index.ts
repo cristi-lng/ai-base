@@ -169,12 +169,13 @@ export default function (pi: ExtensionAPI) {
         const thm = ctx.ui.theme;
         const sep = thm.fg('dim' as any, ' · ');
 
-        // Line 1: $cost (sub $subagent) · ctx %/total · ↑in ↓out ⊕cache (purple)
+        // Line 1: $total (subagent-only) · ctx %/total · ↑in ↓out ⊕cache (purple)
         const stats = getSessionStats(ctx);
+        const totalCost = stats.cost + stats.subagentCost;
         const costStr = purple(
           stats.subagentCost > 0
-            ? `$${stats.cost.toFixed(3)} (sub $${stats.subagentCost.toFixed(3)})`
-            : `$${stats.cost.toFixed(3)}`,
+            ? `$${totalCost.toFixed(3)} ($${stats.subagentCost.toFixed(3)})`
+            : `$${totalCost.toFixed(3)}`,
         );
         const ctxStr = purple(formatContext(ctx));
         const tokensStr = purple(`↑${fmt(stats.input)} ↓${fmt(stats.output)} ⊕${fmt(stats.cacheRead)}`);
