@@ -13,6 +13,7 @@ description: Search and fetch Reddit posts, threads, comments and subreddit data
 - Do NOT set up auth yourself — the `reddit` profile already exists in `~/.pi/agent/web-search.json`. If a fetch fails with a cookie error, stop and tell the user; the fix is machine setup (Chrome login, `libsecret-tools`), not config changes in-session.
 - Do NOT send a search query with raw spaces — URL-encode it first (`q=my%20query` or `q=my+query`), otherwise the request breaks.
 - Do NOT dump a full reddit response — they are large (a 5-post fetch can exceed 80 KB). Pass `&limit=25` on every listing/search URL, then read the stored result in slices with `get_search_content`.
+- Do NOT try a failing Reddit request more than 3 times in total. After 3 failures, stop and ask the user to find the thread in their browser.
 
 ## Typical flow
 
