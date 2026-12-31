@@ -1,39 +1,52 @@
 ---
 name: ai-base-search-reddit
-description: Search and fetch Reddit posts, threads, comments and subreddit data via authenticated .json endpoints. Use when the user mentions reddit, a subreddit (r/...), asks what reddit says about something, or wants to read or search reddit threads and comments.
+description: Search and read Reddit posts, threads and comments through a visible Chrome window driven by the Playwright MCP server. Use when the user mentions reddit, a subreddit (r/...), asks what reddit says about something, or wants to read or search reddit threads and comments.
 ---
 
-# Search Reddit
+# Search Reddit with a visible Chrome window
 
-## Instructions
+The user can watch the window and take over at any time. Never click captcha or log in for them.
 
-- Do NOT fetch reddit HTML pages (`www.reddit.com/r/...`, `old.reddit.com/...`) — they are JS-rendered and text extraction returns almost nothing.
-- Do NOT use `web_search` for reddit content — reddit blocks crawlers, so it returns 0 results.
-- Do NOT fetch a reddit URL without passing `auth: "reddit"` to `fetch_content` — anonymous requests get HTTP 403.
-- Do NOT set up auth yourself — the `reddit` profile already exists in `~/.pi/agent/web-search.json`. If a fetch fails with a cookie error, stop and tell the user; the fix is machine setup (Chrome login, `libsecret-tools`), not config changes in-session.
-- Do NOT send a search query with raw spaces — URL-encode it first (`q=my%20query` or `q=my+query`), otherwise the request breaks.
-- Do NOT dump a full reddit response — they are large (a 5-post fetch can exceed 80 KB). Pass `&limit=25` on every listing/search URL, then read the stored result in slices with `get_search_content`.
-- Do NOT try a failing Reddit request more than 3 times in total. After 3 failures, stop and ask the user to find the thread in their browser.
+## Setup check
 
-## Typical flow
+1. Look for the tool `mcp__browser__browser_navigate`.
+2. If the browser server uses `deferred` exposure, the tools are not declared yet. Call `tool_search` with query `browser navigate snapshot find click` first. The tools stay declared after that.
+3. If the server is not installed:
+   - Tell the user: "The Playwright browser server is not installed. I will add it for this machine."
+   - Run with bash:
+     `pi mcp add browser --exposure deferred --description "Chrome browser control via Playwright" -- npx -y @playwright/mcp@latest --browser chrome --user-data-dir ~/.cache/pi-browser`
+   - Tell the user to run `/reload` and then say "continue".
+   - Check the tools again after reload.
+   - If they are still missing, run `pi mcp list`, report the error, and tell the user what to check: Node, npx, Chrome, and the command output.
+4. If a server named `browser` already exists, use it.
 
-1. Search: `https://www.reddit.com/search.json?q=<query>&sort=top&t=year`
-   (within one subreddit: `/r/<sub>/search.json?q=<query>&restrict_sr=1&sort=top`)
-2. Pick threads from `data.children[]` using `title`, `score`, `num_comments`.
-3. For the good ones, fetch the thread with `auth: "reddit"`:
-   `https://www.reddit.com/comments/<post_id>.json?sort=top` (works without the slug).
-4. Read comments: top-level are `data.children[]`; replies under `data.replies.data.children[]`.
+## Search
 
-## URL recipes
+1. Build the subreddit search URL:
+   `https://www.reddit.com/r/<sub>/search/?q=<url-encoded-query>&restrict_sr=1&sort=relevance&t=all`
+   Without a subreddit: `https://www.reddit.com/search/?q=<url-encoded-query>&sort=relevance&t=all`
+2. Open it with `browser_navigate`.
+3. If Reddit shows "Prove your humanity" or a login wall, stop and ask the user to handle it in the window. Do not click the captcha or log in.
+4. Find threads with `browser_find`, or read the snapshot file at `.playwright-mcp/page-*.yml` with the `read` tool. Do not paste the whole tool result into chat.
+5. Pick the best threads by title, score, and comment count.
 
-- Subreddit listings: `https://www.reddit.com/r/<sub>/top.json?t=day|week|month|year|all&limit=25` (also `/new.json`, `/hot.json`).
-- Pagination: take `data.after` from a response and append `&after=t3_xxxxx` to the next request.
-- Useful fields: `title`, `selftext`, `score`, `num_comments`, `permalink`, `created_utc`, `author`; comments use `body`. Skip `media_metadata` and `preview` blobs unless images are explicitly needed.
+## Read a thread
 
-## Troubleshooting
+1. Open the thread permalink with `browser_navigate`.
+2. Read the snapshot file. It has authors, times, text, and permalinks.
+3. Collapsed replies show as buttons like `5 more replies`. Click one at a time with `browser_click`, with a pause, only when the reply matters.
+4. Keep one tab and one page at a time. Wait 10 to 20 seconds between page loads.
+5. Read only. No votes, replies, posts, or messages.
 
-- `HTTP 403: Blocked` → `auth: "reddit"` was not passed, or the profile is missing from `~/.pi/agent/web-search.json`.
-- `could not read browser cookies ... does not contain cookies` → the user is not logged into reddit in Chrome, or has never visited reddit there. Ask them to open Chrome, log in, and retry.
-- `No detected Chromium profile contains a cookie database` → Chrome is not installed or the profile path changed; machine-level setup problem.
-- Cookies fail to decrypt on Linux → `libsecret-tools` (secret-tool) is missing or the keyring is locked. Ask the user to install it / unlock the keyring, then retry.
-- Do NOT try Firefox cookies — this toolchain reads Chrome only.
+## Stop rules
+
+- Stop after 3 failures and report what happened.
+- If a page is blocked, rate limited, or needs login, stop and ask the user.
+- If the user already pasted thread text, use that instead of opening the browser.
+
+## Notes
+
+- The `.json` endpoints and `fetch_content` with `auth: "reddit"` return 403. Do not use them.
+- `web_search` returns no Reddit results. Do not use it for Reddit content.
+- The browser is a normal Chrome window with its own profile at `~/.cache/pi-browser`. It does not touch the user's main Chrome profile.
+- Do not send a search query with raw spaces. URL encode it first.

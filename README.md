@@ -24,7 +24,7 @@ ln -s <path-to-this-repo>/AGENTS.md ~/.pi/agent/AGENTS.md
 ### Skills
 
 - **write-a-skill** (`/skill:ai-base-write-a-skill`) — Author or edit skills with proper structure, description writing, and progressive disclosure.
-- **search-reddit** (`/skill:ai-base-search-reddit`) — Search and fetch Reddit via authenticated .json endpoints. Handles auth, pagination, and comment trees; avoids the blocks that make normal reddit fetches fail.
+- **search-reddit** (`/skill:ai-base-search-reddit`) — Search and read Reddit through a visible Chrome window driven by the Playwright MCP server.
 
 ### Extensions
 
