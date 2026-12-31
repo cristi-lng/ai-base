@@ -14,7 +14,7 @@ The user can watch the window and take over at any time. Never click captcha or 
 3. If the server is not installed:
    - Tell the user: "The Playwright browser server is not installed. I will add it for this machine."
    - Run with bash:
-     `pi mcp add browser --exposure deferred --description "Chrome browser control via Playwright" -- npx -y @playwright/mcp@latest --browser chrome --user-data-dir ~/.cache/pi-browser`
+     `pi mcp add browser --exposure deferred --description "Chrome browser control via Playwright" -- npx -y @playwright/mcp@latest --browser chrome --user-data-dir ~/.cache/pi-browser --output-dir ~/.cache/pi-browser-output`
    - Tell the user to run `/reload` and then say "continue".
    - Check the tools again after reload.
    - If they are still missing, run `pi mcp list`, report the error, and tell the user what to check: Node, npx, Chrome, and the command output.
@@ -27,7 +27,7 @@ The user can watch the window and take over at any time. Never click captcha or 
    Without a subreddit: `https://www.reddit.com/search/?q=<url-encoded-query>&sort=relevance&t=all`
 2. Open it with `browser_navigate`.
 3. If Reddit shows "Prove your humanity" or a login wall, stop and ask the user to handle it in the window. Do not click the captcha or log in.
-4. Find threads with `browser_find`, or read the snapshot file at `.playwright-mcp/page-*.yml` with the `read` tool. Do not paste the whole tool result into chat.
+4. Find threads with `browser_find`, or read the snapshot file at `~/.cache/pi-browser-output/page-*.yml` with the `read` tool. Do not paste the whole tool result into chat.
 5. Pick the best threads by title, score, and comment count.
 
 ## Read a thread
